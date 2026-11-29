@@ -454,6 +454,165 @@
                             </Grid>
                         </Border>
 
+                        <!-- PAINEL DUOLINGO (70% LARGURA - ABAIXO DO SOLIS) -->
+                        <Border IsVisible="{Binding IsDuolingoVisible}"
+                                Background="#131722"
+                                BorderBrush="#2A2E3D"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="9">
+                            <StackPanel Spacing="7">
+                                <Grid ColumnDefinitions="*, Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Border Width="26" Height="26" CornerRadius="6" Background="#58CC02">
+                                            <TextBlock Text="🦉" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="Duolingo"
+                                                   FontSize="14"
+                                                   FontWeight="Bold"
+                                                   Foreground="#F8FAFC"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding DuolingoErrorMessage}"
+                                                   IsVisible="{Binding DuolingoErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                   FontSize="10"
+                                                   Foreground="#FCA5A5"
+                                                   VerticalAlignment="Center"
+                                                   Margin="4,0,0,0" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DuolingoLastUpdatedText, StringFormat='Atualizado {0}'}"
+                                                   FontSize="10"
+                                                   Foreground="#64748B"
+                                                   VerticalAlignment="Center" />
+                                        <Button Command="{Binding RefreshDuolingoCommand}"
+                                                IsEnabled="{Binding !IsDuolingoLoading}"
+                                                Background="#1E293B"
+                                                Foreground="#F8FAFC"
+                                                CornerRadius="4"
+                                                Padding="4,2"
+                                                ToolTip.Tip="Refresh Duolingo Profiles"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="🔄" FontSize="10" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding DuolingoUsers}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="{Binding DuolingoColumnCount}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DuolingoUserViewModel">
+                                            <Border Background="#1A2234"
+                                                    BorderBrush="#26334D"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="9,7"
+                                                    Margin="3,0">
+                                                <StackPanel Spacing="6">
+                                                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
+                                                        <Border Grid.Column="0"
+                                                                Width="36"
+                                                                Height="36"
+                                                                CornerRadius="18"
+                                                                ClipToBounds="True"
+                                                                Background="#1E293B"
+                                                                BorderBrush="#334155"
+                                                                BorderThickness="1"
+                                                                VerticalAlignment="Center">
+                                                            <Grid>
+                                                                <TextBlock Text="{Binding InitialsText}"
+                                                                           IsVisible="{Binding !HasAvatar}"
+                                                                           FontSize="12"
+                                                                           FontWeight="Bold"
+                                                                           Foreground="#94A3B8"
+                                                                           HorizontalAlignment="Center"
+                                                                           VerticalAlignment="Center" />
+                                                                <Image Source="{Binding AvatarBitmap}"
+                                                                       IsVisible="{Binding HasAvatar}"
+                                                                       Stretch="UniformToFill" />
+                                                            </Grid>
+                                                        </Border>
+
+                                                        <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding DisplayName}"
+                                                                       FontSize="12"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="#F8FAFC"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding UsernameText}"
+                                                                       FontSize="9.5"
+                                                                       Foreground="#64748B"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                        <Border Grid.Column="2"
+                                                                Background="#1E293B"
+                                                                BorderBrush="#334155"
+                                                                BorderThickness="1"
+                                                                CornerRadius="5"
+                                                                Padding="6,2"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding CourseTitle}"
+                                                                       FontSize="10"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="#58CC02" />
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="*, *, *" ColumnSpacing="6">
+                                                        <Border Grid.Column="0" Background="#111827" CornerRadius="6" Padding="6,4">
+                                                            <StackPanel Spacing="1">
+                                                                <TextBlock Text="Streak" FontSize="9" Foreground="#94A3B8" />
+                                                                <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                                                    <TextBlock Text="🔥" FontSize="12" VerticalAlignment="Center" />
+                                                                    <TextBlock Text="{Binding StreakText}"
+                                                                               FontSize="13"
+                                                                               FontWeight="Bold"
+                                                                               Foreground="{Binding StreakColor}"
+                                                                               VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <Border Grid.Column="1" Background="#111827" CornerRadius="6" Padding="6,4">
+                                                            <StackPanel Spacing="1">
+                                                                <TextBlock Text="XP Curso" FontSize="9" Foreground="#94A3B8" />
+                                                                <TextBlock Text="{Binding CurrentXpText}"
+                                                                           FontSize="13"
+                                                                           FontWeight="Bold"
+                                                                           Foreground="#38BDF8"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <Border Grid.Column="2" Background="#111827" CornerRadius="6" Padding="6,4">
+                                                            <StackPanel Spacing="1">
+                                                                <TextBlock Text="{Binding DailyXpSubtitle}" FontSize="9" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding DailyXpDiffText}"
+                                                                           FontSize="13"
+                                                                           FontWeight="Bold"
+                                                                           Foreground="{Binding DailyXpColor}"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <TextBlock Text="{Binding ErrorMessage}"
+                                                               IsVisible="{Binding HasError}"
+                                                               FontSize="9"
+                                                               Foreground="#FCA5A5"
+                                                               TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
 
                     <!-- COLUNA DIREITA (30% DE LARGURA) -->

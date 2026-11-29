@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Dashboard.Models;
 
 public class AppConfig
@@ -6,6 +8,22 @@ public class AppConfig
     public WeatherSettings Weather { get; set; } = new();
     public CameraSettings Cameras { get; set; } = new();
     public DisplayPowerSettings DisplayPower { get; set; } = new();
+    public DuolingoSettings Duolingo { get; set; } = new();
+}
+
+public class DuolingoSettings
+{
+    public bool Enabled { get; set; } = true;
+    public int RefreshMinutes { get; set; } = 60;
+    public int EveningRefreshMinutes { get; set; } = 10;
+    public int EveningStartHour { get; set; } = 18;
+    public List<DuolingoUserSettings> Users { get; set; } = new();
+}
+
+public class DuolingoUserSettings
+{
+    public string Username { get; set; } = string.Empty;
+    public string CourseTitle { get; set; } = string.Empty;
 }
 
 public class DisplayPowerSettings

@@ -10,6 +10,7 @@ public class SolarDbContext : DbContext
     private readonly string _dbPath;
 
     public DbSet<SolarHistoryRecord> SolarHistoryRecords => Set<SolarHistoryRecord>();
+    public DbSet<DuolingoHistoryRecord> DuolingoHistoryRecords => Set<DuolingoHistoryRecord>();
 
     public SolarDbContext()
     {
@@ -38,6 +39,13 @@ public class SolarDbContext : DbContext
         {
             entity.HasKey(e => e.Date);
             entity.Property(e => e.Date).HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<DuolingoHistoryRecord>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Date).HasMaxLength(10);
+            entity.HasIndex(e => new { e.Username, e.CourseTitle, e.Date });
         });
     }
 }

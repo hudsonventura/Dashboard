@@ -307,10 +307,31 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     public ObservableCollection<CpuUsageViewModel> CpuCores { get; } = new();
     public ObservableCollection<DiskUsageViewModel> SystemDisks { get; } = new();
 
+    // DUOLINGO PANEL PROPERTIES
+    [ObservableProperty]
+    private bool _isDuolingoVisible;
+
+    [ObservableProperty]
+    private bool _isDuolingoLoading;
+
+    [ObservableProperty]
+    private string _duolingoLastUpdatedText = "-";
+
+    [ObservableProperty]
+    private string _duolingoErrorMessage = string.Empty;
+
+    [ObservableProperty]
+    private int _duolingoColumnCount = 1;
+
+    public ObservableCollection<DuolingoUserViewModel> DuolingoUsers { get; } = new();
+
     private WeatherSettings _weatherSettings = new();
     private DisplayPowerSettings _displayPowerSettings = new();
+    private DuolingoSettings _duolingoSettings = new();
     private readonly SystemMonitorService _systemMonitorService = new();
     private readonly DisplayPowerManagementService _displayPowerService = new();
+    private readonly DuolingoHistoryService _duolingoHistoryService = new();
+    private readonly DuolingoApiClient _duolingoClient = new();
     private SolisSettings _solisSettings = new();
     private SolisApiClient? _solisClient;
     private string? _inverterSn;
@@ -319,9 +340,11 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _clockTimer;
     private readonly DispatcherTimer _weatherTimer;
     private readonly DispatcherTimer _solisTimer;
+    private readonly DispatcherTimer _duolingoTimer;
     private readonly DispatcherTimer _solarPulseTimer;
     private readonly DateTime _startTime = DateTime.Now;
     private DateTime _lastBurnInTriggerTime = DateTime.MinValue;
+    private DateTime _lastDuolingoRefreshAt = DateTime.MinValue;
     private bool _isExecutingBurnIn;
 
     public MainWindowViewModel()
@@ -351,6 +374,20 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             if (IsSolisRefreshWindow())
                 await RefreshSolisCoreAsync();
+        };
+
+        _duolingoTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMinutes(1)
+        };
+        _duolingoTimer.Tick += async (s, e) =>
+        {
+            if (!IsDuolingoVisible || IsDuolingoLoading)
+                return;
+
+            DateTime now = DateTime.Now;
+            if (now - _lastDuolingoRefreshAt >= GetDuolingoRefreshInterval(now))
+                await RefreshDuolingoAsync();
         };
 
         // Run anti-burn-in action immediately upon app startup
@@ -658,6 +695,32 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             _weatherTimer.Stop();
             _weatherTimer.Start();
             _ = FetchWeatherAsync();
+
+            // Load Duolingo settings & start refresh timer
+            _duolingoSettings = appConfig.Duolingo ?? new DuolingoSettings();
+            _duolingoTimer.Stop();
+            DuolingoUsers.Clear();
+            DuolingoErrorMessage = string.Empty;
+
+            var configuredUsers = _duolingoSettings.Users
+                .Where(u => !string.IsNullOrWhiteSpace(u.Username))
+                .Take(3)
+                .ToList();
+
+            foreach (var userConfig in configuredUsers)
+            {
+                DuolingoUsers.Add(new DuolingoUserViewModel(userConfig.Username, userConfig.CourseTitle));
+            }
+
+            DuolingoColumnCount = Math.Clamp(DuolingoUsers.Count, 1, 3);
+            IsDuolingoVisible = _duolingoSettings.Enabled && DuolingoUsers.Count > 0;
+
+            if (IsDuolingoVisible)
+            {
+                _duolingoTimer.Interval = TimeSpan.FromMinutes(1);
+                _duolingoTimer.Start();
+                _ = RefreshDuolingoAsync();
+            }
         }
         catch (Exception ex)
         {
@@ -1138,12 +1201,78 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         IsDualView = true;
     }
 
+    [RelayCommand]
+    public async Task RefreshDuolingoAsync()
+    {
+        if (!IsDuolingoVisible || IsDuolingoLoading || DuolingoUsers.Count == 0)
+            return;
+
+        IsDuolingoLoading = true;
+        DuolingoErrorMessage = string.Empty;
+
+        try
+        {
+            DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+            int errorCount = 0;
+
+            foreach (var userVm in DuolingoUsers.ToList())
+            {
+                userVm.IsLoading = true;
+                try
+                {
+                    var snapshot = await _duolingoClient.GetUserAsync(
+                        userVm.ConfiguredUsername,
+                        userVm.ConfiguredCourseTitle);
+
+                    var avatarTask = _duolingoClient.GetAvatarBitmapAsync(snapshot.PictureUrl);
+                    var comparisonTask = _duolingoHistoryService.SaveTodayAndCompareAsync(
+                        today,
+                        userVm.ConfiguredUsername,
+                        snapshot.CourseTitle,
+                        snapshot.CourseXp,
+                        snapshot.StreakLength);
+
+                    await Task.WhenAll(avatarTask, comparisonTask);
+                    userVm.ApplySnapshot(snapshot, await comparisonTask, today, await avatarTask);
+                }
+                catch (Exception ex)
+                {
+                    errorCount++;
+                    userVm.ApplyError(ex.Message);
+                }
+            }
+
+            DuolingoLastUpdatedText = DateTime.Now.ToString("HH:mm");
+            if (errorCount > 0)
+            {
+                DuolingoErrorMessage = $"{errorCount} perfil(is) com erro na atualização";
+            }
+        }
+        finally
+        {
+            _lastDuolingoRefreshAt = DateTime.Now;
+            IsDuolingoLoading = false;
+        }
+    }
+
+    private TimeSpan GetDuolingoRefreshInterval(DateTime now)
+    {
+        int eveningStartHour = Math.Clamp(_duolingoSettings.EveningStartHour, 0, 23);
+        int dayMinutes = _duolingoSettings.RefreshMinutes > 0 ? _duolingoSettings.RefreshMinutes : 60;
+        int eveningMinutes = _duolingoSettings.EveningRefreshMinutes > 0 ? _duolingoSettings.EveningRefreshMinutes : 10;
+
+        int intervalMinutes = now.Hour >= eveningStartHour ? eveningMinutes : dayMinutes;
+        return TimeSpan.FromMinutes(intervalMinutes);
+    }
+
     public void Dispose()
     {
         _clockTimer.Stop();
         _weatherTimer.Stop();
         _solisTimer.Stop();
+        _duolingoTimer.Stop();
         _solisClient?.Dispose();
+        _duolingoClient.Dispose();
         PrimaryCamera?.Dispose();
         SecondaryCamera?.Dispose();
     }

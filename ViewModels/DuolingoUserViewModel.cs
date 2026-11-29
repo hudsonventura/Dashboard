@@ -1,0 +1,99 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Dashboard.Models;
+using Dashboard.Services;
+
+namespace Dashboard.ViewModels;
+
+public partial class DuolingoUserViewModel : ObservableObject
+{
+    public string ConfiguredUsername { get; }
+    public string ConfiguredCourseTitle { get; }
+
+    [ObservableProperty] private string _displayName = string.Empty;
+    [ObservableProperty] private string _usernameText = string.Empty;
+    [ObservableProperty] private string _initialsText = "?";
+    [ObservableProperty] private Bitmap? _avatarBitmap;
+    [ObservableProperty] private bool _hasAvatar;
+    [ObservableProperty] private string _courseTitle = string.Empty;
+    [ObservableProperty] private string _streakText = "--";
+    [ObservableProperty] private string _streakColor = "#64748B";
+    [ObservableProperty] private string _currentXpText = "--";
+    [ObservableProperty] private string _dailyXpDiffText = "--";
+    [ObservableProperty] private string _dailyXpSubtitle = "vs ontem";
+    [ObservableProperty] private string _dailyXpColor = "#94A3B8";
+    [ObservableProperty] private string _errorMessage = string.Empty;
+    [ObservableProperty] private bool _hasError;
+    [ObservableProperty] private bool _isLoading = true;
+
+    public DuolingoUserViewModel(string username, string courseTitle)
+    {
+        ConfiguredUsername = username.Trim();
+        ConfiguredCourseTitle = courseTitle.Trim();
+        _displayName = ConfiguredUsername;
+        _usernameText = $"@{ConfiguredUsername}";
+        _initialsText = BuildInitials(ConfiguredUsername);
+        _courseTitle = string.IsNullOrWhiteSpace(ConfiguredCourseTitle) ? "Default" : ConfiguredCourseTitle;
+    }
+
+    public void ApplySnapshot(
+        DuolingoUserSnapshot snapshot,
+        DuolingoXpComparison comparison,
+        DateOnly today,
+        Bitmap? avatarBitmap = null)
+    {
+        var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+
+        DisplayName = snapshot.DisplayName;
+        UsernameText = $"@{snapshot.Username}";
+        InitialsText = BuildInitials(snapshot.DisplayName);
+        if (avatarBitmap != null)
+        {
+            AvatarBitmap = avatarBitmap;
+            HasAvatar = true;
+        }
+        CourseTitle = snapshot.CourseTitle;
+        StreakText = $"{snapshot.StreakLength.ToString("N0", ptBr)} d";
+        CurrentXpText = $"{snapshot.CourseXp.ToString("N0", ptBr)} XP";
+
+        long diff = comparison.DailyXpDiff;
+        DailyXpDiffText = diff > 0
+            ? $"+{diff.ToString("N0", ptBr)} XP"
+            : $"{diff.ToString("N0", ptBr)} XP";
+
+        DailyXpSubtitle = comparison.HasYesterdayBaseline ? "vs ontem" : "hoje (1º dia)";
+        DailyXpColor = diff > 0 ? "#4ADE80" : diff < 0 ? "#F87171" : "#94A3B8";
+
+        string todayStr = today.ToString("yyyy-MM-dd");
+        bool practicedToday = string.Equals(snapshot.StreakEndDate, todayStr, StringComparison.Ordinal) || diff > 0;
+        StreakColor = snapshot.StreakLength <= 0
+            ? "#64748B"
+            : practicedToday ? "#FB923C" : "#FACC15";
+
+        ErrorMessage = string.Empty;
+        HasError = false;
+        IsLoading = false;
+    }
+
+    public void ApplyError(string message)
+    {
+        ErrorMessage = message;
+        HasError = !string.IsNullOrWhiteSpace(message);
+        IsLoading = false;
+    }
+
+    private static string BuildInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "?";
+
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+
+        return char.ToUpperInvariant(parts[0][0]).ToString();
+    }
+}
