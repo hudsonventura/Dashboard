@@ -19,6 +19,8 @@ public partial class DuolingoUserViewModel : ObservableObject
     [ObservableProperty] private Bitmap? _avatarBitmap;
     [ObservableProperty] private bool _hasAvatar;
     [ObservableProperty] private string _courseTitle = string.Empty;
+    [ObservableProperty] private bool _isUsaFlag;
+    [ObservableProperty] private bool _isSpainFlag;
     [ObservableProperty] private string _streakText = "--";
     [ObservableProperty] private string _streakColor = "#64748B";
     [ObservableProperty] private string _currentXpText = "--";
@@ -37,6 +39,7 @@ public partial class DuolingoUserViewModel : ObservableObject
         _usernameText = $"@{ConfiguredUsername}";
         _initialsText = BuildInitials(ConfiguredUsername);
         _courseTitle = string.IsNullOrWhiteSpace(ConfiguredCourseTitle) ? "Default" : ConfiguredCourseTitle;
+        UpdateCourseFlag(_courseTitle);
     }
 
     public void ApplySnapshot(
@@ -56,6 +59,7 @@ public partial class DuolingoUserViewModel : ObservableObject
             HasAvatar = true;
         }
         CourseTitle = snapshot.CourseTitle;
+        UpdateCourseFlag(snapshot.CourseTitle);
         StreakText = $"{snapshot.StreakLength.ToString("N0", ptBr)} d";
         CurrentXpText = $"{snapshot.CourseXp.ToString("N0", ptBr)} XP";
 
@@ -83,6 +87,13 @@ public partial class DuolingoUserViewModel : ObservableObject
         ErrorMessage = message;
         HasError = !string.IsNullOrWhiteSpace(message);
         IsLoading = false;
+    }
+
+    private void UpdateCourseFlag(string? courseTitle)
+    {
+        string normalized = (courseTitle ?? string.Empty).Trim().ToLowerInvariant();
+        IsUsaFlag = normalized is "english" or "inglês" or "ingles" or "en";
+        IsSpainFlag = normalized is "spanish" or "espanhol" or "español" or "espanol" or "es";
     }
 
     private static string BuildInitials(string name)

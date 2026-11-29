@@ -553,12 +553,62 @@
                                                                 BorderBrush="#334155"
                                                                 BorderThickness="1"
                                                                 CornerRadius="5"
-                                                                Padding="6,2"
-                                                                VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding CourseTitle}"
-                                                                       FontSize="10"
-                                                                       FontWeight="Bold"
-                                                                       Foreground="#58CC02" />
+                                                                Padding="6,3"
+                                                                VerticalAlignment="Center"
+                                                                ToolTip.Tip="{Binding CourseTitle}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                                                <!-- USA Flag (English) -->
+                                                                <Border IsVisible="{Binding IsUsaFlag}"
+                                                                        Width="20"
+                                                                        Height="14"
+                                                                        CornerRadius="2"
+                                                                        ClipToBounds="True"
+                                                                        BorderBrush="#475569"
+                                                                        BorderThickness="0.5"
+                                                                        VerticalAlignment="Center">
+                                                                    <Grid Background="#B22234">
+                                                                        <StackPanel Spacing="1.8" Margin="0,1.2,0,0">
+                                                                            <Rectangle Height="1.4" Fill="#FFFFFF" />
+                                                                            <Rectangle Height="1.4" Fill="#FFFFFF" />
+                                                                            <Rectangle Height="1.4" Fill="#FFFFFF" />
+                                                                            <Rectangle Height="1.4" Fill="#FFFFFF" />
+                                                                        </StackPanel>
+                                                                        <Border Width="9" Height="7.5" Background="#3C3B6E" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                                            <TextBlock Text="✦" FontSize="5" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                        </Border>
+                                                                    </Grid>
+                                                                </Border>
+
+                                                                <!-- Spain Flag (Spanish) -->
+                                                                <Border IsVisible="{Binding IsSpainFlag}"
+                                                                        Width="20"
+                                                                        Height="14"
+                                                                        CornerRadius="2"
+                                                                        ClipToBounds="True"
+                                                                        BorderBrush="#475569"
+                                                                        BorderThickness="0.5"
+                                                                        VerticalAlignment="Center">
+                                                                    <Grid RowDefinitions="1*, 2*, 1*">
+                                                                        <Rectangle Grid.Row="0" Fill="#AA151B" />
+                                                                        <Rectangle Grid.Row="1" Fill="#F1BF00" />
+                                                                        <Rectangle Grid.Row="2" Fill="#AA151B" />
+                                                                        <Border Grid.Row="1"
+                                                                                Width="3"
+                                                                                Height="4"
+                                                                                CornerRadius="1"
+                                                                                Background="#AA151B"
+                                                                                HorizontalAlignment="Left"
+                                                                                Margin="4,0,0,0"
+                                                                                VerticalAlignment="Center" />
+                                                                    </Grid>
+                                                                </Border>
+
+                                                                <TextBlock Text="{Binding CourseTitle}"
+                                                                           FontSize="10"
+                                                                           FontWeight="Bold"
+                                                                           Foreground="#58CC02"
+                                                                           VerticalAlignment="Center" />
+                                                            </StackPanel>
                                                         </Border>
                                                     </Grid>
 

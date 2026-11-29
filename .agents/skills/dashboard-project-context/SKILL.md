@@ -121,7 +121,7 @@ dotnet run --project Dashboard.csproj
   - **Seamless reconnect (`ReconnectSeamlessly()`):** Starts a second `CameraStreamService` in parallel and only disposes the old stream once the new stream delivers its first frame (15s timeout).
   - Commands: `TogglePlayCommand`, `ReconnectCommand`, `ToggleExpandCommand`, `SaveSnapshotCommand` (saves PNG to `SpecialFolder.MyPictures`).
 - `ViewModels/SystemMetricViewModels.cs`: `CpuUsageViewModel` and `DiskUsageViewModel`.
-- `ViewModels/DuolingoUserViewModel.cs`: Observable card state per configured Duolingo profile (`DisplayName`, `UsernameText`, `InitialsText`, `AvatarBitmap`, `HasAvatar`, `CourseTitle`, `StreakText`, `StreakColor`, `CurrentXpText`, `DailyXpDiffText`, `DailyXpSubtitle`, `DailyXpColor`, error state).
+- `ViewModels/DuolingoUserViewModel.cs`: Observable card state per configured Duolingo profile (`DisplayName`, `UsernameText`, `InitialsText`, `AvatarBitmap`, `HasAvatar`, `CourseTitle`, `IsUsaFlag`, `IsSpainFlag`, `StreakText`, `StreakColor`, `CurrentXpText`, `DailyXpDiffText`, `DailyXpSubtitle`, `DailyXpColor`, error state).
 - `ViewModels/UsageBarPalette.cs`:
   - `UsageBarPalette`: `<=20` Blue (`#38BDF8`), `<=40` Green (`#4ADE80`), `<=60` Yellow (`#FACC15`), `<=80` Orange (`#F97316`), `>80` Red (`#EF4444`); `IsCritical >= 91`.
   - `TemperaturePalette`: Normal (`<=30` Blue, `<=39` Green, `<=45` Yellow, `<=52` Orange, `>52` Red, flashing `>59`); IGBT (`<=50` Green, `<=60` Yellow, `>60` Red, flashing `>80`).
