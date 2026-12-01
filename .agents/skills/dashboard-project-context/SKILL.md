@@ -88,7 +88,7 @@ dotnet run --project Dashboard.csproj
   - `SaveOrUpdateTodayRecordAsync`: upserts the row for `"yyyy-MM-dd"`. `GetRecordByDateAsync` / `GetStoredDatesAsync` read history.
 - `Services/DuolingoApiClient.cs` & `Services/DuolingoHistoryService.cs`:
   - Queries `https://www.duolingo.com/2017-06-30/users?username={username}`, matches configured `CourseTitle` against `courses[].title` (case-insensitive), and extracts `streakData.currentStreak.length` (fallback `streak`), course XP, and profile `picture` URL (cached in-memory `Bitmap` via `GetAvatarBitmapAsync` probing `/large`, `/medium`, or direct URL).
-  - `DuolingoHistoryService` creates `DuolingoHistoryRecords` via `CREATE TABLE IF NOT EXISTS` (safe for pre-existing `solar_history.db`), saves today's `FirstSeenXp`/`LatestXp`, and computes `DailyXpDiff` against yesterday's `LatestXp` (falling back to today's `FirstSeenXp` on Day 1).
+  - `DuolingoHistoryService` creates `DuolingoHistoryRecords` via `CREATE TABLE IF NOT EXISTS` (safe for pre-existing `solar_history.db`), saves today's `FirstSeenXp`/`LatestXp`, and computes both today's XP (`currentXp - yesterday.LatestXp`, falling back to `currentXp - today.FirstSeenXp` on Day 1) and yesterday's XP (`yesterday.LatestXp - dayBeforeYesterday.LatestXp`, or `null` if either day is missing).
 - `Services/IWeatherService.cs`, `Services/WeatherServiceFactory.cs`, `Services/OpenMeteoService.cs`, `Services/OpenWeatherService.cs`:
   - `WeatherServiceFactory.Create(settings)` returns `OpenWeatherService` when `Provider == "OpenWeather"`, otherwise `OpenMeteoService`.
   - Both fetch current weather + 3-day forecast + next 24h precipitation probability and run `WeatherAlertEvaluator.EvaluateAlerts`.
@@ -121,7 +121,7 @@ dotnet run --project Dashboard.csproj
   - **Seamless reconnect (`ReconnectSeamlessly()`):** Starts a second `CameraStreamService` in parallel and only disposes the old stream once the new stream delivers its first frame (15s timeout).
   - Commands: `TogglePlayCommand`, `ReconnectCommand`, `ToggleExpandCommand`, `SaveSnapshotCommand` (saves PNG to `SpecialFolder.MyPictures`).
 - `ViewModels/SystemMetricViewModels.cs`: `CpuUsageViewModel` and `DiskUsageViewModel`.
-- `ViewModels/DuolingoUserViewModel.cs`: Observable card state per configured Duolingo profile (`DisplayName`, `UsernameText`, `InitialsText`, `AvatarBitmap`, `HasAvatar`, `CourseTitle`, `IsUsaFlag`, `IsSpainFlag`, `StreakText`, `StreakColor`, `CurrentXpText`, `DailyXpDiffText`, `DailyXpSubtitle`, `DailyXpColor`, error state).
+- `ViewModels/DuolingoUserViewModel.cs`: Observable card state per configured Duolingo profile (`DisplayName`, `UsernameText`, `InitialsText`, `AvatarBitmap`, `HasAvatar`, `CourseTitle`, `IsUsaFlag`, `IsSpainFlag`, `StreakText`, `StreakColor`, `CurrentXpText`, `DailyXpDiffText`, `DailyXpSubtitle`, `DailyXpColor`, `YesterdayXpDiffText`, `YesterdayXpSubtitle`, `YesterdayXpColor`, error state).
 - `ViewModels/UsageBarPalette.cs`:
   - `UsageBarPalette`: `<=20` Blue (`#38BDF8`), `<=40` Green (`#4ADE80`), `<=60` Yellow (`#FACC15`), `<=80` Orange (`#F97316`), `>80` Red (`#EF4444`); `IsCritical >= 91`.
   - `TemperaturePalette`: Normal (`<=30` Blue, `<=39` Green, `<=45` Yellow, `<=52` Orange, `>52` Red, flashing `>59`); IGBT (`<=50` Green, `<=60` Yellow, `>60` Red, flashing `>80`).
@@ -129,9 +129,9 @@ dotnet run --project Dashboard.csproj
 
 ### `Views/`
 - `Views/MainWindow.axaml`:
-  - Window `1380x880` (`MinWidth=900`, `MinHeight=650`), background `#0B0E14`.
-  - **Dual View (`IsDualView == true`):** `7*, 8, 3*` grid:
-    - Left (70%): Top row has `PrimaryCamera` (`CameraView`) + Weather panel (`Height` bound to `PrimaryCamera.ViewHeight`, shows °F primary + °C secondary, Feels Like, Wind, Humidity, Rain 24h, Today High/Low, 3-day `UniformGrid`, Alert banner). Middle has Solar Data panel (KPIs, dual-layer 0–40 kWh `ProgressBar`, PV1/PV2/AC/IGBT cards, `1st/Last >= 6 kW`, date navigator `<` `>`, large local date/time, `LiveChartsCore` `CartesianChart`). Bottom has Duolingo Profiles panel (`IsDuolingoVisible`, up to 3 user cards in `UniformGrid`, showing streak, course XP, and XP delta vs yesterday).
+  - Window `1280x720` (`MinWidth=900`, `MinHeight=600`, tuned to fit 720p screens without vertical overflow), background `#0B0E14`.
+  - **Dual View (`IsDualView == true`):** `7*, 6, 3*` grid:
+    - Left (70%): Top row has `PrimaryCamera` (`CameraView`) + Weather panel (`Height` bound to `PrimaryCamera.ViewHeight`, shows °F primary + °C secondary, Feels Like, Wind, Humidity, Rain 24h, Today High/Low, 3-day `UniformGrid`, Alert banner). Middle has Solar Data panel (KPIs, dual-layer 0–40 kWh `ProgressBar`, PV1/PV2/AC/IGBT cards, `1st/Last >= 6 kW`, date navigator `<` `>`, compact local date/time, `LiveChartsCore` `CartesianChart` with `MinHeight="168"`). Bottom has Duolingo Profiles panel (`IsDuolingoVisible`, up to 3 compact user cards in `UniformGrid`, showing 24px avatar, country flag, streak, course XP, today's XP, and yesterday's XP in a single 4-column row).
     - Right (30%): `SecondaryCamera` (`CameraView`) + System Monitor panel (CPU temp + per-core bars, Memory, Swap, Disks list with temperature & S.M.A.R.T. status).
   - **Expanded View (`IsDualView == false`):** Full-area `CameraView` bound to `FocusedCamera`.
   - **Top Z-Index Overlays (`9998`, `9999`):** Burn-in inversion (`#EEFFFFFF`) and solid flash (`BurnInOverlayColor`).

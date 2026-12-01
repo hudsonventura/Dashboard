@@ -9,7 +9,8 @@ namespace Dashboard.Services;
 public readonly record struct DuolingoXpComparison(
     long DailyXpDiff,
     bool HasYesterdayBaseline,
-    long? YesterdayXp);
+    long? YesterdayXp,
+    long? YesterdayXpDiff);
 
 /// <summary>
 /// Persiste o XP diário dos perfis Duolingo no SQLite (solar_history.db) para calcular a diferença entre ontem e hoje.
@@ -73,15 +74,21 @@ public class DuolingoHistoryService
         string normalizedCourse = courseTitle.Trim().ToLowerInvariant();
         string todayKey = today.ToString("yyyy-MM-dd");
         string yesterdayKey = today.AddDays(-1).ToString("yyyy-MM-dd");
+        string dayBeforeYesterdayKey = today.AddDays(-2).ToString("yyyy-MM-dd");
 
         string todayId = BuildId(normalizedUser, normalizedCourse, todayKey);
         string yesterdayId = BuildId(normalizedUser, normalizedCourse, yesterdayKey);
+        string dayBeforeYesterdayId = BuildId(normalizedUser, normalizedCourse, dayBeforeYesterdayKey);
 
         using var db = _contextFactory();
 
         var yesterdayRecord = await db.DuolingoHistoryRecords
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == yesterdayId);
+
+        var dayBeforeYesterdayRecord = await db.DuolingoHistoryRecords
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == dayBeforeYesterdayId);
 
         var todayRecord = await db.DuolingoHistoryRecords
             .FirstOrDefaultAsync(r => r.Id == todayId);
@@ -111,18 +118,24 @@ public class DuolingoHistoryService
 
         await db.SaveChangesAsync();
 
+        long? yesterdayXpDiff = (yesterdayRecord != null && dayBeforeYesterdayRecord != null)
+            ? yesterdayRecord.LatestXp - dayBeforeYesterdayRecord.LatestXp
+            : null;
+
         if (yesterdayRecord != null)
         {
             return new DuolingoXpComparison(
                 DailyXpDiff: currentXp - yesterdayRecord.LatestXp,
                 HasYesterdayBaseline: true,
-                YesterdayXp: yesterdayRecord.LatestXp);
+                YesterdayXp: yesterdayRecord.LatestXp,
+                YesterdayXpDiff: yesterdayXpDiff);
         }
 
         return new DuolingoXpComparison(
             DailyXpDiff: currentXp - todayRecord.FirstSeenXp,
             HasYesterdayBaseline: false,
-            YesterdayXp: null);
+            YesterdayXp: null,
+            YesterdayXpDiff: null);
     }
 
     private static string BuildId(string normalizedUser, string normalizedCourse, string dateKey) =>

@@ -25,8 +25,11 @@ public partial class DuolingoUserViewModel : ObservableObject
     [ObservableProperty] private string _streakColor = "#64748B";
     [ObservableProperty] private string _currentXpText = "--";
     [ObservableProperty] private string _dailyXpDiffText = "--";
-    [ObservableProperty] private string _dailyXpSubtitle = "vs ontem";
+    [ObservableProperty] private string _dailyXpSubtitle = "XP Hoje";
     [ObservableProperty] private string _dailyXpColor = "#94A3B8";
+    [ObservableProperty] private string _yesterdayXpDiffText = "--";
+    [ObservableProperty] private string _yesterdayXpSubtitle = "XP Ontem";
+    [ObservableProperty] private string _yesterdayXpColor = "#94A3B8";
     [ObservableProperty] private string _errorMessage = string.Empty;
     [ObservableProperty] private bool _hasError;
     [ObservableProperty] private bool _isLoading = true;
@@ -61,15 +64,25 @@ public partial class DuolingoUserViewModel : ObservableObject
         CourseTitle = snapshot.CourseTitle;
         UpdateCourseFlag(snapshot.CourseTitle);
         StreakText = $"{snapshot.StreakLength.ToString("N0", ptBr)} d";
-        CurrentXpText = $"{snapshot.CourseXp.ToString("N0", ptBr)} XP";
+        CurrentXpText = snapshot.CourseXp.ToString("N0", ptBr);
 
         long diff = comparison.DailyXpDiff;
-        DailyXpDiffText = diff > 0
-            ? $"+{diff.ToString("N0", ptBr)} XP"
-            : $"{diff.ToString("N0", ptBr)} XP";
+        DailyXpDiffText = FormatXpDelta(diff, ptBr);
+        DailyXpSubtitle = comparison.HasYesterdayBaseline ? "XP Hoje" : "Hoje (1º)";
+        DailyXpColor = GetDeltaColor(diff);
 
-        DailyXpSubtitle = comparison.HasYesterdayBaseline ? "vs ontem" : "hoje (1º dia)";
-        DailyXpColor = diff > 0 ? "#4ADE80" : diff < 0 ? "#F87171" : "#94A3B8";
+        if (comparison.YesterdayXpDiff is long yesterdayDiff)
+        {
+            YesterdayXpDiffText = FormatXpDelta(yesterdayDiff, ptBr);
+            YesterdayXpSubtitle = "XP Ontem";
+            YesterdayXpColor = GetDeltaColor(yesterdayDiff);
+        }
+        else
+        {
+            YesterdayXpDiffText = "--";
+            YesterdayXpSubtitle = "XP Ontem";
+            YesterdayXpColor = "#94A3B8";
+        }
 
         string todayStr = today.ToString("yyyy-MM-dd");
         bool practicedToday = string.Equals(snapshot.StreakEndDate, todayStr, StringComparison.Ordinal) || diff > 0;
@@ -88,6 +101,12 @@ public partial class DuolingoUserViewModel : ObservableObject
         HasError = !string.IsNullOrWhiteSpace(message);
         IsLoading = false;
     }
+
+    private static string FormatXpDelta(long diff, CultureInfo culture) =>
+        diff > 0 ? $"+{diff.ToString("N0", culture)}" : diff.ToString("N0", culture);
+
+    private static string GetDeltaColor(long diff) =>
+        diff > 0 ? "#4ADE80" : diff < 0 ? "#F87171" : "#94A3B8";
 
     private void UpdateCourseFlag(string? courseTitle)
     {
